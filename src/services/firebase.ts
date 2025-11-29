@@ -1,6 +1,6 @@
 // Firebase configuration and initialization for FoodBridge app
 import { initializeApp, getApp, FirebaseError } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import { initializeAuth, getReactNativePersistence, getAuth } from "firebase/auth";
 import { getFirestore, initializeFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -30,8 +30,22 @@ try {
   }
 }
 
-// Initialize Firebase services
-export const auth = getAuth(app);
+// Initialize Firebase services with AsyncStorage persistence
+let auth;
+try {
+  auth = initializeAuth(app, {
+    persistence: getReactNativePersistence(AsyncStorage)
+  });
+} catch (error) {
+  // If auth already exists, get the existing instance
+  const e = error as FirebaseError;
+  if (e.code === "auth/already-initialized") {
+    auth = getAuth(app);
+  } else {
+    throw error;
+  }
+}
+export { auth };
 // Use long polling for React Native environments to avoid WebChannel issues
 export const db = initializeFirestore(app, {
   experimentalAutoDetectLongPolling: true,
